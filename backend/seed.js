@@ -21,23 +21,37 @@ code.split(":")[1], description }));
   
 const ROLES = [ 
   { code: "super-admin", name: "Quản trị viên tối cao", isSystem: true, 
-permissions: PERMISSIONS.map((p) => p.code) }, 
-  // TODO: user-manager, auditor, member theo ma trận ở mục II.1.5 
+permissions: PERMISSIONS.map((p) => p.code) },
+  { code: "user-manager", name: "Quản lý người dùng", isSystem: true, 
+permissions: ["users:read", "users:create", "users:update",
+  "roles:read", "roles:assign", "permissions:read"] },
+  { code: "auditor", name: "Kiểm toán viên", isSystem: true, 
+permissions: ["users:read", "roles:read", "permissions:read"] },
+  { code: "member", name: "Thành viên", isSystem: true, 
+permissions: [] },
+  { code: "assistant", name: "Trợ giảng", isSystem: false, 
+permissions: [] },
 ]; 
   
 // TODO: dữ liệu THẬT theo yêu cầu "Dữ liệu tối thiểu" (mục 1.11) 
 const USERS = [ 
-  { email: "<MSSV>@sis.hust.edu.vn", fullName: "<Họ tên của bạn>", phone: 
-"+84...", password: "Admin@2026", roles: ["super-admin"] }, 
-  // ... 
+  { email: "nam.hn235172@sis.hust.edu.vn", fullName: "Hoàng Ngọc Nam", phone: 
+"+84123456789", password: "Admin@2026", roles: ["super-admin"] },
+  { email: "chau.dtd235277@sis.hust.edu.vn", fullName: "Đinh Thị Diệu Châu", phone: 
+"+84123456798", password: "User-Manager@2026", roles: ["user-manager"] },
+  { email: "ninh.tn230055@sis.hust.edu.vn", fullName: "Trịnh Ngọc Ninh", phone: 
+"+84123456978", password: "Auditor@2026", roles: ["auditor"] },
+  { email: "toan.tn235439@sis.hust.edu.vn", fullName: "Trần Ngọc Toàn", phone: 
+"+84123459678", password: "Member@2026", roles: ["member"] },
+  { email: "mai.dt2416271@sis.hust.edu.vn", fullName: "Dương Tuyết Mai", phone: 
+"+84123459678", password: "Assistant@2026", roles: ["assistant"] }
 ]; 
   
 (async () => { 
   await mongoose.connect(process.env.MONGODB_URI); 
   await Promise.all([Permission.deleteMany({}), Role.deleteMany({}), 
 User.deleteMany({})]); 
-  await Promise.all([Permission.init(), Role.init(), User.init()]); // tạo unique 
-index 
+  await Promise.all([Permission.init(), Role.init(), User.init()]); // tạo unique index 
   
   await Permission.insertMany(PERMISSIONS); 
   const roles = await Role.insertMany(ROLES); 

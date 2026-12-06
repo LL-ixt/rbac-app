@@ -1,3 +1,13 @@
+const express = require("express");
+const User = require("../models/User");
+const Role = require("../models/Role");
+const Permission = require("../models/Permission");
+const { authenticate, requirePermission } = require("../middleware/auth");
+const { fail, detail } = require("../utils/http");
+
+const router = express.Router();
+router.use(authenticate);
+
 // Số người dùng (chưa bị xóa) đang mang role 
 const countUsers = (roleId) => User.countDocuments({ roles: roleId, status: { $ne: 
 "deleted" } }); 
@@ -13,3 +23,5 @@ async function checkPermissionList(perms) {
     return { status: 400, code: "PERMISSION_NOT_FOUND", details: unknown.map((p) => detail("permissions", "NOT_FOUND", `Quyền '${p}' không tồn tại.`)) }; 
     return null; 
 }
+
+module.exports = router;

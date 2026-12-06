@@ -22,6 +22,17 @@ async function loadUser(req, res, next) {
   next(); 
 } 
 // TODO: loadRole tương tự, trả 404 ROLE_NOT_FOUND 
+
+async function loadRole(req, res, next) { 
+  const { roleId } = req.params; 
+  const role = isObjectId(roleId) 
+    ? await Role.findbyId({ _id: roleId, status: { $ne: "deleted" } 
+}).populate("roles") 
+    : null; 
+  if (!role) return fail(res, 404, "ROLE_NOT_FOUND", "Không tìm thấy vai trò."); 
+  req.target = role; 
+  next(); 
+} 
   
 router.get("/", requirePermission("users:read"), async (req, res) => {
     const q = req.query; 
