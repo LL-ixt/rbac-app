@@ -1,0 +1,14 @@
+$kind: http-request
+name: http://localhost:3001/api/v1/users
+description: ""
+url: http://localhost:3001/api/v1/users?page=2&limit=3&sort=fullName
+method: GET
+queryParams:
+  page: "2"
+  limit: "3"
+  sort: fullName
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0u74}}"
+order: 3000

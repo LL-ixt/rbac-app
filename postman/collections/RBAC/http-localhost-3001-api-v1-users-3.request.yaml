@@ -1,0 +1,13 @@
+$kind: http-request
+name: http://localhost:3001/api/v1/users
+description: ""
+url: http://localhost:3001/api/v1/users?q=nguyen&status=active
+method: GET
+queryParams:
+  q: nguyen
+  status: active
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0u74}}"
+order: 4000

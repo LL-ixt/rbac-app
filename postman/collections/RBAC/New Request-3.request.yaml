@@ -1,0 +1,22 @@
+$kind: http-request
+name: New Request
+url: http://localhost:3001/api/v1/users
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"email\": \"cuong.lv2356789@sis.hust.edu.vn\",\r
+
+    \  \"fullName\": \"Lê Việt Cườngg\",\r
+
+    \  \"phone\": \"+84901112234\",\r
+
+    \  \"password\": \"Init@2026\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_1a4n}}"
+order: 7000

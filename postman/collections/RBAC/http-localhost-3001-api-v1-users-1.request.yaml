@@ -1,0 +1,10 @@
+$kind: http-request
+name: http://localhost:3001/api/v1/users
+description: ""
+url: http://localhost:3001/api/v1/users
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: ""
+order: 2000

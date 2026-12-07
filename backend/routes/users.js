@@ -26,9 +26,7 @@ async function loadUser(req, res, next) {
 async function loadRole(req, res, next) { 
   const { roleId } = req.params; 
   const role = isObjectId(roleId) 
-    ? await Role.findbyId({ _id: roleId, status: { $ne: "deleted" } 
-}).populate("roles") 
-    : null; 
+    ? await Role.findById(roleId) : null; 
   if (!role) return fail(res, 404, "ROLE_NOT_FOUND", "Không tìm thấy vai trò."); 
   req.target = role; 
   next(); 
@@ -41,7 +39,9 @@ router.get("/", requirePermission("users:read"), async (req, res) => {
     const sort = parseSort(q.sort || "-createdAt", ["fullName", "email", "createdAt", "lastLoginAt"], details); 
     if (q.status && !["active", "locked"].includes(q.status)) 
     details.push(detail("status", "INVALID_VALUE", "status phải là active hoặc locked.")); 
-    // TODO: kiểm tra roleId (ObjectId hợp lệ) và q (tối thiểu 2 ký tự) 
+    if (q.roleId && !isObjectId(q.roleId)) details.push(detail("roleId", "INVALID_VALUE", "roleId không hợp lệ."));
+    if (q.q !== undefined && String(q.q).trim().length < 2) details.push(detail("q", "TOO_SHORT", "q phải có ít nhất 2 ký tự."));
+
     if (details.length) return fail(res, 400, "INVALID_QUERY_PARAMETER", "Tham số truy vấn không hợp lệ.", details); 
     
     const filter = { status: q.status || { $ne: "deleted" } }; 
@@ -65,8 +65,7 @@ const PASSWORD_RE = /^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 router.post("/", requirePermission("users:create"), async (req, res) => { 
     const body = req.body || {}; 
     // 1. Allow-list: chỉ nhận các trường này 
-    const details = notAllowedFields(body, ["email", "fullName", "phone", 
-    "password", "roleIds"]); 
+    const details = notAllowedFields(body, ["email", "fullName", "phone", "password", "roleIds"]); 
     if (!body.password) details.push(detail("password", "REQUIRED", "Mật khẩu không được để trống.")); 
     else if (!PASSWORD_RE.test(body.password)) details.push(detail("password", 
     "WEAK_PASSWORD", "Mật khẩu tối thiểu 8 ký tự, có chữ hoa, chữ số và ký tự đặc biệt.")); 
@@ -82,7 +81,12 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
         roles = await Role.find({ _id: { $in: roleIds } }); 
         if (roles.length !== roleIds.length) return fail(res, 400, "ROLE_NOT_FOUND", 
     "Có role không tồn tại trong roleIds."); 
-        // TODO: dùng missingPermissions(...) -> 403 PRIVILEGE_ESCALATION 
+        // TODO: dùng missingPermissions(...) -> 403 PRIVILEGE_ESCALATION
+        for (const r of roles) {
+            const missing = missingPermissions(r.permissions, req.permissions);
+            if (missing.length) return fail(res, 403, "PRIVILEGE_ESCALATION",
+                `Không thể gán role '${r.code}' vì bạn không có quyền: ${missing.join(", ")}.`);
+        }
     } else { 
         roles = await Role.find({ code: "member" }); // mặc định 
     } 
@@ -106,7 +110,29 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
 router.get("/:userId", requirePermission("users:read"), loadUser, (req, res) => 
 res.json(userView(req.target))); 
 router.patch("/:userId", requirePermission("users:update"), loadUser, async (req, 
-res) => { /* 2.5 */ }); 
+res) => { /* 2.5 */
+    const user = req.target;
+    const body = req.body || {};
+    const details = notAllowedFields(body, ["email", "fullName", "phone", "status"]);
+    if (body.status !== undefined && !["active", "locked"].includes(body.status)) details.push(detail("status", "INVALID_VALUE", "Giá trị status không hợp lệ"));
+    if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
+
+    //3
+    if (body.status !== undefined && ["locked"].includes(body.status)) if String(user._id) === String(req.user._id)
+        return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Không sửa cho chính mình.", details);
+
+    //4
+    await isLastSuperAdmin(user);
+
+    //5
+
+
+    for (const k of ["fullName", "phone", "email", "status"]) if (k in body) user[k] = body[k]; 
+    await user.save(); // save() chạy lại validator của schema 
+    res.json(userView(user));
+
+    
+ }); 
 router.delete("/:userId", requirePermission("users:delete"), loadUser, async (req, 
 res) => { /* 2.6 */ }); 
 router.get("/:userId/roles", requirePermission("users:read"), loadUser, (req, res) => { /* TODO */ }); 
@@ -123,5 +149,6 @@ loadRole, async (req, res) => {
 });
 router.delete("/:userId/roles/:roleId", requirePermission("roles:assign"), 
 loadUser, loadRole, async (req, res) => { /* 2.7 */ }); 
-  
+
+
 module.exports = router;

@@ -1,0 +1,12 @@
+$kind: http-request
+name: http://localhost:3001/api/v1/users
+description: ""
+url: http://localhost:3001/api/v1/users?limit=500
+method: GET
+queryParams:
+  limit: "500"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0u74}}"
+order: 5000
