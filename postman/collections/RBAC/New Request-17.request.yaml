@@ -1,0 +1,12 @@
+$kind: http-request
+name: New Request
+url: http://localhost:3001/api/v1/users/6b157a5ef92a89ff6bbb1418/roles/6b157a5ef92a89ff6bbb1413
+method: GET
+body:
+  type: json
+  content: '{ "status": "locked" }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_09oo}}"
+order: 19000

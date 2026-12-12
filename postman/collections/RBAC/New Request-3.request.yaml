@@ -19,4 +19,4 @@ auth:
   type: bearer
   credentials:
     token: "{{json_web_token_1a4n}}"
-order: 7000
+order: 8000

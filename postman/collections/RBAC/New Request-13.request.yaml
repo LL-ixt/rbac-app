@@ -1,0 +1,12 @@
+$kind: http-request
+name: New Request
+url: http://localhost:3001/api/v1/users/6b16c1cacdeab1c66e727d1e
+method: DELETE
+body:
+  type: json
+  content: '{ "status": "locked" }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_138e}}"
+order: 17000

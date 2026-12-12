@@ -2,6 +2,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs"); 
 const User = require("../models/User"); 
 const Role = require("../models/Role"); 
+const { loadRole } = require("../middleware/loaders");
 const { authenticate, requirePermission } = require("../middleware/auth"); 
 const { missingPermissions, isLastSuperAdmin } = require("../utils/rbac"); 
 const { fail, detail, notAllowedFields, isObjectId, parsePaging, parseSort, 
@@ -21,16 +22,8 @@ async function loadUser(req, res, next) {
   req.target = user; 
   next(); 
 } 
-// TODO: loadRole tương tự, trả 404 ROLE_NOT_FOUND 
 
-async function loadRole(req, res, next) { 
-  const { roleId } = req.params; 
-  const role = isObjectId(roleId) 
-    ? await Role.findById(roleId) : null; 
-  if (!role) return fail(res, 404, "ROLE_NOT_FOUND", "Không tìm thấy vai trò."); 
-  req.target = role; 
-  next(); 
-} 
+
   
 router.get("/", requirePermission("users:read"), async (req, res) => {
     const q = req.query; 
@@ -118,23 +111,35 @@ res) => { /* 2.5 */
     if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details);
 
     //3
-    if (body.status !== undefined && ["locked"].includes(body.status)) if String(user._id) === String(req.user._id)
-        return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Không sửa cho chính mình.", details);
+    if (body.status === "locked" && String(user._id) === String(req.user._id))
+        return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Không thể tự khóa tài khoản của mình.");
 
     //4
-    await isLastSuperAdmin(user);
+    if (body.status === "locked" && (await isLastSuperAdmin(user)))
+    return fail(res, 409, "LAST_SUPER_ADMIN", "Không thể khóa super-admin active cuối cùng.");
 
     //5
-
+    if (body.email && (await User.exists(
+        { 
+            email: String(body.email).trim().toLowerCase(),
+            _id: { $ne: user._id }
+        }))) 
+        return fail(res, 409, "EMAIL_ALREADY_EXISTS", "Email đã được sử dụng."); 
 
     for (const k of ["fullName", "phone", "email", "status"]) if (k in body) user[k] = body[k]; 
     await user.save(); // save() chạy lại validator của schema 
     res.json(userView(user));
 
-    
  }); 
 router.delete("/:userId", requirePermission("users:delete"), loadUser, async (req, 
-res) => { /* 2.6 */ }); 
+res) => { 
+    if (String(req.target._id) === String(req.user._id)) return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Không thể xóa chính mình.");
+    
+    if (await isLastSuperAdmin(req.target))
+        return fail(res, 409, "LAST_SUPER_ADMIN", `Không thể xóa super-admin active cuối cùng.`);
+    req.target.status = "deleted"; await req.target.save();
+    res.status(204).end();
+}); 
 router.get("/:userId/roles", requirePermission("users:read"), loadUser, (req, res) => { /* TODO */ }); 
 // PUT /users/:userId/roles/:roleId — idempotent 
 router.put("/:userId/roles/:roleId", requirePermission("roles:assign"), loadUser, 
@@ -148,7 +153,16 @@ loadRole, async (req, res) => {
   res.status(204).end(); 
 });
 router.delete("/:userId/roles/:roleId", requirePermission("roles:assign"), 
-loadUser, loadRole, async (req, res) => { /* 2.7 */ }); 
+loadUser, loadRole, async (req, res) => { /* 2.7 */ 
+    if (String(req.target._id) === String(req.user._id)) return fail(res, 403, "SELF_ACTION_FORBIDDEN", "Không thể gỡ role cho chính mình.");
+    const missing = missingPermissions(req.role.permissions, req.permissions); 
+  if (missing.length) 
+    return fail(res, 403, "PRIVILEGE_ESCALATION", `Không thể xóa role '${req.role.code}' vì bạn không có quyền: ${missing.join(", ")}.`);
+    if (req.role.code === "super-admin" && await isLastSuperAdmin(req.target))
+        return fail(res, 409, "LAST_SUPER_ADMIN", `Không thể gỡ vai trò super-admin khỏi super-admin cuối cùng.`);
+    await User.updateOne({ _id: req.target._id }, { $pull: { roles: req.role._id } });
+res.status(204).end();
+});
 
 
 module.exports = router;

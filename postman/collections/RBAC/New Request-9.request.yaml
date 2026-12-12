@@ -1,0 +1,12 @@
+$kind: http-request
+name: New Request
+url: http://localhost:3001/api/v1/users/6b157a5ef92a89ff6bbb141a/roles/6b157a5ef92a89ff6bbb1414
+method: PUT
+body:
+  type: json
+  content: '{ "status": "locked" }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0smu}}"
+order: 13000

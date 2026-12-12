@@ -1,22 +1,12 @@
 $kind: http-request
 name: New Request
-url: http://localhost:3001/api/v1/users
-method: POST
+url: http://localhost:3001/api/v1/users/6b157a5ef92a89ff6bbb141a
+method: PATCH
 body:
   type: json
-  content: "{\r
-
-    \  \"email\": \"test.escalation@sis.hust.edu.vn\",\r
-
-    \  \"fullName\": \"Test Escalation\",\r
-
-    \  \"password\": \"Init@2026\",\r
-
-    \  \"roleIds\": [\"<id của super-admin>\"]\r
-
-    }"
+  content: '{ "phone": "+84911222333" }'
 auth:
   type: bearer
   credentials:
-    token: "{{json_web_token_1a4n}}"
-order: 8000
+    token: "{{json_web_token_0smu}}"
+order: 10000
