@@ -30,7 +30,7 @@ permissions: ["users:read", "roles:read", "permissions:read"] },
   { code: "member", name: "Thành viên", isSystem: true, 
 permissions: [] },
   { code: "assistant", name: "Trợ giảng", isSystem: false, 
-permissions: [] },
+permissions: ["users:read", "roles:read"] },
 ]; 
   
 // TODO: dữ liệu THẬT theo yêu cầu "Dữ liệu tối thiểu" (mục 1.11) 

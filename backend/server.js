@@ -38,8 +38,11 @@ e.message));
 details); 
   } 
   if (err.code === 11000) { 
-    // TODO: xác định trường bị trùng từ err.keyPattern -> EMAIL_ALREADY_EXISTS / 
-ROLE_CODE_EXISTS 
+    const dup = Object.keys(err.keyPattern || {})[0];
+    if (dup === "email")
+      return fail(res, 409, "EMAIL_ALREADY_EXISTS", "Email bị trùng."); 
+    if (dup === "code")
+      return fail(res, 409, "ROLE_CODE_EXISTS", "Role code bị trùng."); 
     return fail(res, 409, "CONFLICT", "Dữ liệu bị trùng."); 
   } 
   console.error(err); // chi tiết chỉ ghi log phía server 

@@ -1,0 +1,12 @@
+$kind: http-request
+name: New Request
+url: http://localhost:3001/api/v1/roles/6b157a5ef92a89ff6bbb1416/permissions
+method: PUT
+body:
+  type: json
+  content: '{ "permissions": ["users:read", "users:fly"] }'
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_1acb}}"
+order: 25000

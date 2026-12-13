@@ -76,16 +76,55 @@ router.put("/:roleId/permissions", requirePermission("roles:update"), loadRole, 
     const bad = await checkPermissionList(body.permissions);
     if (bad) return fail(res, bad.status, bad.code, "Dữ liệu đầu vào không hợp lệ.", bad.details);
     const newPerms = [...new Set(body.permissions)];
-    const oldPerm = req.role.permissions;
+    const oldPerms = req.role.permissions;
     const added = newPerms.filter((p) => !oldPerms.includes(p));
     const removed = oldPerms.filter((p) => !newPerms.includes(p));
     const missing = missingPermissions([...added, ...removed], req.permissions);
     if (missing.length) return fail(res, 403, "PRIVILEGE_ESCALATION",
-        `Không thể sửa role '${body.code}' vì bạn không có quyền: ${missing.join(", ")}.`);
+        `Không thể sửa role '${req.role.code}' vì bạn không có quyền: ${missing.join(", ")}.`);
 
     req.role.permissions = newPerms;
     await req.role.save();
     res.json(roleView(req.role, await countUsers(req.role._id)));
 });
+
+router.delete("/:roleId", requirePermission("roles:delete"), 
+loadRole, async (req, res) => { /* 2.7 */ 
+    if (req.role.isSystem) return fail(res, 409, "SYSTEM_ROLE_PROTECTED", "Role được bảo vệ."); 
+
+    if ((await countUsers(req.role._id)) > 0) return fail(res, 409, "ROLE_IN_USE", `Đang có người mang role này.`);
+
+    await req.role.deleteOne();
+
+    res.status(204).end();
+});
+
+router.get("/:roleId", requirePermission("roles:read"), 
+loadRole, async (req, res) => { 
+    const count = await countUsers(req.role._id);
+    res.json(roleView(req.role, count));
+});
+
+router.get("/:roleId/permissions", requirePermission("roles:read"), 
+    loadRole, async (req, res) => { 
+    return res.json({ data: req.role.permissions });
+});
+
+router.patch("/:roleId", requirePermission("roles:update"), 
+    loadRole, async (req, res) => { /* 2.5 */
+    const role = req.role;
+    const body = req.body || {};
+    const details = notAllowedFields(body, ["name", "description"]);
+    if (details.length) return fail(res, 400, "FIELD_NOT_ALLOWED", "Dữ liệu đầu vào không hợp lệ.", details);
+
+    if (body.name !== undefined 
+        && String(body.name).trim().length === 0)
+        return fail(res, 400, "VALIDATION_ERROR", "Lỗi name rỗng");
+
+    
+    for (const k of ["name", "description"]) if (k in body) role[k] = body[k]; 
+    await req.role.save();
+    res.json(roleView(req.role, await countUsers(req.role._id)));
+ }); 
 
 module.exports = router;

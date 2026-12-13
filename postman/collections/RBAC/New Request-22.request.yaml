@@ -1,0 +1,14 @@
+$kind: http-request
+name: New Request
+url: http://localhost:3001/api/v1/users
+method: GET
+headers:
+  X-User-Role: admin
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0z4s}}"
+order: 26000

@@ -9,4 +9,4 @@ auth:
   type: bearer
   credentials:
     token: "{{json_web_token_0yow}}"
-order: 24000
+order: 28000

@@ -62,7 +62,10 @@ router.post("/", requirePermission("users:create"), async (req, res) => {
     if (!body.password) details.push(detail("password", "REQUIRED", "Mật khẩu không được để trống.")); 
     else if (!PASSWORD_RE.test(body.password)) details.push(detail("password", 
     "WEAK_PASSWORD", "Mật khẩu tối thiểu 8 ký tự, có chữ hoa, chữ số và ký tự đặc biệt.")); 
-    // TODO: roleIds (nếu có) phải là mảng ObjectId hợp lệ 
+     if (body.roleIds !== undefined) {
+        if (!Array.isArray(body.roleIds) || !body.roleIds.every((id) => typeof id === "string" && isObjectId(id)))
+            details.push(detail("roleIds", "INVALID_VALUE", "roleIds phải là mảng id hợp lệ."));
+    }
     if (details.length) return fail(res, 400, "VALIDATION_ERROR", "Dữ liệu đầu vào không hợp lệ.", details); 
     
     // 2. Vai trò: có roleIds -> cần roles:assign, mọi role phải tồn tại, không vượt quyền người gọi 
@@ -140,7 +143,9 @@ res) => {
     req.target.status = "deleted"; await req.target.save();
     res.status(204).end();
 }); 
-router.get("/:userId/roles", requirePermission("users:read"), loadUser, (req, res) => { /* TODO */ }); 
+router.get("/:userId/roles", requirePermission("users:read"), loadUser, (req, res) => { 
+    return res.json({ data: req.target.roles.map(roleSummary) });
+}); 
 // PUT /users/:userId/roles/:roleId — idempotent 
 router.put("/:userId/roles/:roleId", requirePermission("roles:assign"), loadUser, 
 loadRole, async (req, res) => { 

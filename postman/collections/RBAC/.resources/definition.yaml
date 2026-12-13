@@ -24,3 +24,12 @@ variables:
   - key: json_web_token_0yow
     secret: true
     disabled: false
+  - key: json_web_token_1acb
+    secret: true
+    disabled: false
+  - key: json_web_token_0z4s
+    secret: true
+    disabled: false
+  - key: json_web_token_0awe
+    secret: true
+    disabled: false
