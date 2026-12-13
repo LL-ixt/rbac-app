@@ -326,12 +326,25 @@ function UsersPage({ me, notify, reloadMe }) {
   
   const toggleLock = async (user) => { 
     // TODO: PATCH /users/:id { status: "locked" | "active" }, thông báo, 
-fetchUsers() 
+    try {
+    await api.patch(`/users/${user.id}`, { status: user.status === "locked" ? "active" : "locked" });
+    notify("success", "Đã khóa");
+    fetchUsers();
+    } catch (err) {
+      handleError(err);
+    }
   }; 
   
   const deleteUser = async (user) => { 
     if (!window.confirm(`Bạn có chắc muốn xóa "${user.fullName}"?`)) return; 
     // TODO: DELETE /users/:id (204, không có body), thông báo, fetchUsers() 
+    try {
+    await api.___(`/users/${user.id}`);
+    notify("success", "Đã xóa");
+    fetchUsers();
+    } catch (err) {
+      handleError(err);
+    }
   }; 
   
   return ( 
@@ -339,7 +352,9 @@ fetchUsers()
       <div className="toolbar"> 
         <SearchBar onSearch={changeFilter(setSearch)} /> 
         {/* TODO: select trạng thái, select vai trò (khi có roles:read), nút Thêm 
-(khi có users:create) */} 
+(khi có users:create) */
+          
+} 
       </div> 
       <UserTable users={users} me={me} offset={(meta.page - 1) * meta.limit} 
         onEdit={setEditing} onAssign={setAssigning} onToggleLock={toggleLock} 
